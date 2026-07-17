@@ -1,0 +1,1590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Access Atlas — Plan accessible trips</title>
+<meta name="author" content="Ktnjr_208">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #16233F;
+    --ink-soft: #2B3D63;
+    --amber: #FCD116;
+    --access-blue: #00A3DD;
+    --paper: #F7F6F1;
+    --paper-dim: #ECEAE1;
+    --slate: #5B6472;
+    --ok-green: #1EB53A;
+    --danger: #C1440E;
+    --radius: 10px;
+    --focus: 3px solid var(--access-blue);
+  }
+
+  * { box-sizing: border-box; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.001ms !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Atkinson Hyperlegible', sans-serif;
+    font-size: 17px;
+    line-height: 1.5;
+  }
+
+  h1, h2, h3, .display {
+    font-family: 'Space Grotesk', sans-serif;
+    letter-spacing: -0.01em;
+  }
+
+  a, button, input, select, textarea {
+    font-family: inherit;
+    font-size: inherit;
+  }
+
+  *:focus-visible {
+    outline: var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* ---------- Header / directory board ---------- */
+  header.board {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 28px clamp(16px, 4vw, 48px);
+  }
+
+  /* A woven border strip, styled after the pindo — the patterned edge
+     bands woven along a kanga cloth. Used to bookend the page. */
+  .kanga-strip {
+    height: 12px;
+    background: repeating-linear-gradient(
+      135deg,
+      var(--amber) 0px, var(--amber) 12px,
+      var(--ok-green) 12px 24px,
+      var(--access-blue) 24px 36px,
+      var(--danger) 36px 48px
+    );
+  }
+
+  .board-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .wordmark {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .wordmark .glyph {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+  }
+
+  .wordmark h1 {
+    font-size: clamp(1.5rem, 3.2vw, 2.1rem);
+    font-weight: 700;
+    margin: 0;
+    color: var(--paper);
+  }
+
+  .wordmark p {
+    margin: 2px 0 0;
+    color: var(--paper-dim);
+    font-size: 0.95rem;
+  }
+
+  .board-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  input[type="search"] {
+    background: var(--ink-soft);
+    border: 2px solid transparent;
+    color: var(--paper);
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    min-width: 200px;
+  }
+  input[type="search"]::placeholder { color: #B9C2D6; }
+  input[type="search"]:focus { border-color: var(--amber); outline: none; }
+
+  .btn {
+    border: none;
+    border-radius: var(--radius);
+    padding: 10px 16px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'Space Grotesk', sans-serif;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+  }
+  .btn-primary { background: var(--amber); color: var(--ink); }
+  .btn-primary:hover { background: #ffbb52; }
+  .btn-ghost { background: transparent; color: var(--paper); border: 2px solid var(--paper-dim); }
+  .btn-ghost:hover { border-color: var(--amber); color: var(--amber); }
+
+  /* ---------- Filter strip ---------- */
+  .filter-strip {
+    background: var(--paper-dim);
+    padding: 14px clamp(16px, 4vw, 48px);
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .filter-strip span.label {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 600;
+    font-size: 0.85rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--slate);
+    margin-right: 4px;
+  }
+
+  .chip {
+    background: white;
+    border: 2px solid #D8D5C8;
+    border-radius: 999px;
+    padding: 7px 14px 7px 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    min-height: 40px;
+  }
+  .chip svg { width: 18px; height: 18px; }
+  .chip[aria-pressed="true"] {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: white;
+  }
+  .chip[aria-pressed="true"] svg { color: var(--amber); }
+
+  /* ---------- Layout ---------- */
+  main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 28px clamp(16px, 4vw, 48px) 80px;
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 28px;
+    align-items: start;
+  }
+
+  @media (max-width: 860px) {
+    main { grid-template-columns: 1fr; }
+  }
+
+  section.directory h2 {
+    font-size: 1.3rem;
+    margin: 0 0 14px;
+  }
+
+  .place-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+  }
+
+  .place-card {
+    background: white;
+    border-radius: var(--radius);
+    border: 1px solid #E3E0D4;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .place-card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(22,35,63,0.08); }
+
+  .place-card .cat-tag {
+    align-self: flex-start;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--paper-dim);
+    color: var(--ink-soft);
+  }
+
+  .place-card h3 { margin: 0; font-size: 1.1rem; }
+  .place-card .addr { color: var(--slate); font-size: 0.88rem; margin: 0; }
+  .place-card .notes { font-size: 0.88rem; margin: 0; color: var(--ink-soft); }
+
+  .badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .badge {
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--access-blue);
+    color: white;
+  }
+  .badge svg { width: 18px; height: 18px; }
+  .badge.amber { background: var(--amber); color: var(--ink); }
+  .badge.green { background: var(--ok-green); }
+
+  .card-footer {
+    margin-top: auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .btn-add {
+    background: var(--ink);
+    color: var(--paper);
+    border: none;
+    border-radius: var(--radius);
+    padding: 8px 12px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+    min-height: 40px;
+  }
+  .btn-add:hover { background: var(--ink-soft); }
+  .btn-add:disabled { background: #C7C3B6; color: #8A8676; cursor: default; }
+
+  .btn-plan {
+    background: white;
+    border: 2px solid var(--ink);
+    color: var(--ink);
+    border-radius: var(--radius);
+    padding: 8px 12px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+    min-height: 40px;
+  }
+  .btn-plan:hover { background: var(--paper-dim); }
+
+  .plan-place-name {
+    margin: -10px 0 16px;
+    color: var(--slate);
+    font-weight: 600;
+  }
+
+  .plan-output {
+    margin-top: 18px;
+    background: var(--paper-dim);
+    border-radius: 8px;
+    padding: 16px;
+    font-size: 0.92rem;
+    line-height: 1.5;
+  }
+  .plan-output h4 {
+    margin: 0 0 10px;
+    font-family: 'Space Grotesk', sans-serif;
+  }
+  .plan-output ul {
+    margin: 0 0 12px;
+    padding-left: 20px;
+  }
+  .plan-output li { margin-bottom: 6px; }
+  .plan-output p { margin: 0 0 8px; }
+
+  .icon-btn {
+    background: none;
+    border: none;
+    color: var(--slate);
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 6px;
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .icon-btn:hover { color: var(--danger); background: #FBEEE4; }
+
+  .empty-state {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 50px 20px;
+    color: var(--slate);
+    border: 2px dashed #D8D5C8;
+    border-radius: var(--radius);
+  }
+
+  /* ---------- Route panel ---------- */
+  aside.route-panel {
+    background: var(--ink);
+    color: var(--paper);
+    border-radius: var(--radius);
+    padding: 20px;
+    position: sticky;
+    top: 20px;
+  }
+
+  aside.route-panel h2 {
+    margin: 0 0 4px;
+    font-size: 1.15rem;
+    color: var(--paper);
+  }
+  aside.route-panel .sub {
+    margin: 0 0 16px;
+    color: var(--paper-dim);
+    font-size: 0.85rem;
+  }
+
+  .route-list {
+    list-style: none;
+    margin: 0 0 14px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .route-stop {
+    background: var(--ink-soft);
+    border-radius: 8px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    animation: slideIn 0.25s ease;
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(8px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .route-stop .num {
+    background: var(--amber);
+    color: var(--ink);
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 0.85rem;
+  }
+
+  .route-stop .name {
+    flex: 1;
+    font-size: 0.92rem;
+    line-height: 1.3;
+  }
+
+  .route-stop .stop-actions {
+    display: flex;
+    gap: 2px;
+  }
+  .route-stop .stop-actions button {
+    background: none;
+    border: none;
+    color: var(--paper-dim);
+    cursor: pointer;
+    padding: 4px 6px;
+    min-width: 32px;
+    min-height: 32px;
+  }
+  .route-stop .stop-actions button:hover { color: var(--amber); }
+
+  .route-empty {
+    color: var(--paper-dim);
+    font-size: 0.9rem;
+    padding: 16px 0;
+    text-align: center;
+    border: 2px dashed var(--ink-soft);
+    border-radius: 8px;
+  }
+
+  .route-summary {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .route-summary .badge { width: 26px; height: 26px; }
+  .route-summary .badge svg { width: 15px; height: 15px; }
+
+  .route-panel .btn-ghost {
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* ---------- Modal ---------- */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(22,35,63,0.55);
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 40px 16px;
+    overflow-y: auto;
+    z-index: 50;
+  }
+  .modal-overlay[hidden] { display: none; }
+
+  .modal {
+    background: var(--paper);
+    border-radius: var(--radius);
+    max-width: 520px;
+    width: 100%;
+    padding: 24px;
+  }
+
+  .modal h2 { margin-top: 0; }
+
+  .field { margin-bottom: 16px; }
+  .field label {
+    display: block;
+    font-weight: 700;
+    font-size: 0.88rem;
+    margin-bottom: 6px;
+    font-family: 'Space Grotesk', sans-serif;
+  }
+  .field input[type="text"], .field select, .field textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 2px solid #D8D5C8;
+    border-radius: 8px;
+    background: white;
+  }
+  .field textarea { resize: vertical; min-height: 60px; }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    border-color: var(--access-blue); outline: none;
+  }
+
+  .check-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .check-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: white;
+    border: 2px solid #D8D5C8;
+    border-radius: 8px;
+    padding: 8px 10px;
+  }
+  .check-item input { width: 18px; height: 18px; }
+  .check-item label { margin: 0; font-weight: 400; font-size: 0.9rem; }
+
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 20px;
+  }
+
+  .btn-secondary {
+    background: white;
+    border: 2px solid #D8D5C8;
+    color: var(--ink);
+  }
+  .btn-secondary:hover { border-color: var(--ink); }
+
+  /* ---------- Premium banner ---------- */
+  .premium-banner {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px clamp(16px, 4vw, 48px) 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .premium-copy {
+    background: white;
+    border: 2px solid var(--amber);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    flex: 1;
+    min-width: 260px;
+  }
+  .premium-copy h2 {
+    margin: 0 0 4px;
+    font-size: 1.1rem;
+  }
+  .premium-price {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    font-size: 1.3rem;
+    color: var(--ink);
+    margin: 0 0 8px;
+  }
+  .premium-price span { font-size: 0.85rem; font-weight: 500; color: var(--slate); }
+  .premium-desc { margin: 0 0 10px; font-size: 0.92rem; color: var(--ink-soft); }
+  .premium-pay { margin: 0; font-size: 0.85rem; color: var(--slate); }
+  .premium-pay a { color: var(--access-blue); }
+  .premium-action {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .premium-status {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    color: var(--ok-green);
+    margin: 0;
+  }
+
+  /* ---------- Floating help assistant ---------- */
+  .help-fab {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--amber);
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(22,35,63,0.3);
+    z-index: 40;
+  }
+  .help-fab:hover { background: var(--ink-soft); }
+
+  .help-panel {
+    position: fixed;
+    bottom: 86px;
+    right: 20px;
+    width: min(340px, calc(100vw - 40px));
+    max-height: 60vh;
+    background: white;
+    border-radius: var(--radius);
+    box-shadow: 0 12px 30px rgba(22,35,63,0.25);
+    display: flex;
+    flex-direction: column;
+    z-index: 40;
+    overflow: hidden;
+  }
+  .help-panel-header {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 12px 14px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    font-size: 0.9rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .help-panel-header .help-tag {
+    display: block;
+    font-weight: 400;
+    font-size: 0.72rem;
+    color: var(--paper-dim);
+    margin-top: 2px;
+  }
+  .help-panel-header .icon-btn { color: var(--paper); min-width: 32px; min-height: 32px; }
+  .help-panel-header .icon-btn:hover { background: var(--ink-soft); color: var(--amber); }
+
+  .help-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .help-msg {
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    line-height: 1.4;
+    max-width: 90%;
+  }
+  .help-msg.bot { background: var(--paper-dim); align-self: flex-start; }
+  .help-msg.user { background: var(--access-blue); color: white; align-self: flex-end; }
+
+  .help-input-row {
+    display: flex;
+    gap: 8px;
+    padding: 10px;
+    border-top: 1px solid #E3E0D4;
+  }
+  .help-input-row input {
+    flex: 1;
+    border: 2px solid #D8D5C8;
+    border-radius: 8px;
+    padding: 8px 10px;
+  }
+  .help-input-row input:focus { border-color: var(--access-blue); outline: none; }
+  .help-input-row .btn { padding: 8px 14px; min-height: 40px; }
+
+  footer.kanga-hem {
+    text-align: center;
+    padding: 0 0 28px;
+  }
+  footer.kanga-hem .proverb {
+    margin: 22px 0 4px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-style: italic;
+    font-weight: 600;
+    color: var(--ink);
+    font-size: 1.1rem;
+  }
+  footer.kanga-hem .proverb-en {
+    margin: 0 0 14px;
+    color: var(--slate);
+    font-size: 0.85rem;
+  }
+  footer.kanga-hem .owner {
+    margin: 0 0 12px;
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+    font-family: 'Space Grotesk', sans-serif;
+  }
+  footer.kanga-hem .privacy {
+    margin: 0;
+    color: var(--slate);
+    font-size: 0.8rem;
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px; height: 1px;
+    overflow: hidden;
+    clip: rect(0,0,0,0);
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+
+<header class="board">
+  <div class="board-top">
+    <div class="wordmark">
+      <svg class="glyph" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+        <rect width="48" height="48" rx="8" fill="#FCD116"/>
+        <path d="M24 10a5 5 0 100 10 5 5 0 000-10z" fill="#16233F"/>
+        <path d="M14 38l6-14h8l6 14M18 24l-2 6M30 24l2 6" stroke="#16233F" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <circle cx="24" cy="34" r="2.4" fill="#16233F"/>
+      </svg>
+      <div>
+        <h1>Access Atlas</h1>
+        <p>Safari salama — plan journeys around the places that actually work for you</p>
+      </div>
+    </div>
+    <div class="board-actions">
+      <label class="visually-hidden" for="searchInput">Search places</label>
+      <input type="search" id="searchInput" placeholder="Search places or notes…">
+      <button class="btn btn-ghost" id="adminToggleBtn">Admin login</button>
+      <button class="btn btn-primary" id="openAddModal" style="display:none;">+ Add a place</button>
+    </div>
+  </div>
+</header>
+<div class="kanga-strip" aria-hidden="true"></div>
+
+<div class="filter-strip" role="group" aria-label="Filter places by accessibility feature">
+  <span class="label">Show only:</span>
+  <!-- chips injected by JS -->
+  <div id="chipRow" style="display:contents;"></div>
+</div>
+
+<section class="premium-banner" aria-labelledby="premiumHeading" id="premiumBanner">
+  <div class="premium-copy">
+    <h2 id="premiumHeading">Access Atlas Premium</h2>
+    <p class="premium-price">2,000 TZS <span>/ month</span></p>
+    <p class="premium-desc">Unlocks a full exportable trip plan and a direct request to be connected with a partner tour operator or hotel for your route.</p>
+    <p class="premium-pay">Pay via <strong>Airtel Money: 0694576003</strong>, then enter this month's code below. Questions or payment issues — email <a href="mailto:katunijuniorfighter@gmail.com">katunijuniorfighter@gmail.com</a>.</p>
+  </div>
+  <div class="premium-action">
+    <button class="btn btn-primary" id="premiumToggleBtn">I've paid — enter code</button>
+    <p class="premium-status" id="premiumStatus" hidden>✓ Premium active</p>
+  </div>
+</section>
+
+<main>
+  <section class="directory" aria-labelledby="dirHeading">
+    <h2 id="dirHeading">Places</h2>
+    <div class="place-grid" id="placeGrid"></div>
+  </section>
+
+  <aside class="route-panel" aria-labelledby="routeHeading">
+    <h2 id="routeHeading">Safari yako</h2>
+    <p class="sub" id="routeSub"><em>Safari</em> is Swahili for journey — build yours stop by stop.</p>
+    <div class="route-summary" id="routeSummary" aria-hidden="true"></div>
+    <ol class="route-list" id="routeList"></ol>
+    <button class="btn btn-ghost" id="exportRouteBtn" style="display:none;">Export full trip plan</button>
+    <button class="btn btn-ghost" id="connectMeBtn" style="display:none;">Request an operator connection</button>
+    <button class="btn btn-ghost" id="clearRoute" style="display:none;">Clear route</button>
+  </aside>
+</main>
+
+<footer class="kanga-hem">
+  <div class="kanga-strip" aria-hidden="true"></div>
+  <p class="proverb">"Haraka haraka haina baraka"</p>
+  <p class="proverb-en">Hurry hurry has no blessing — a good journey takes the time it needs.</p>
+  <p class="owner">Built by <strong>Ktnjr_208</strong></p>
+  <p class="support">Questions or a system problem? <a href="mailto:katunijuniorfighter@gmail.com">katunijuniorfighter@gmail.com</a></p>
+  <p class="privacy">Access Atlas stores everything on this device only — nothing is sent anywhere.</p>
+</footer>
+
+<!-- Add Place Modal -->
+<div class="modal-overlay" id="modalOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h2 id="modalTitle">Add a place</h2>
+    <form id="placeForm">
+      <div class="field">
+        <label for="pName">Name</label>
+        <input type="text" id="pName" required>
+      </div>
+      <div class="field">
+        <label for="pAddr">Address or area</label>
+        <input type="text" id="pAddr">
+      </div>
+      <div class="field">
+        <label for="pCat">Category</label>
+        <select id="pCat">
+          <option>Museum & culture</option>
+          <option>Restaurant & cafe</option>
+          <option>Park & outdoors</option>
+          <option>Transit station</option>
+          <option>Cinema & venue</option>
+          <option>Shopping</option>
+          <option>Market</option>
+          <option>Hotel</option>
+          <option>Safari & wildlife</option>
+          <option>University & school</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Accessibility features</label>
+        <div class="check-grid">
+          <div class="check-item"><input type="checkbox" id="fStep"><label for="fStep">Step-free entrance</label></div>
+          <div class="check-item"><input type="checkbox" id="fElev"><label for="fElev">Elevator on site</label></div>
+          <div class="check-item"><input type="checkbox" id="fWC"><label for="fWC">Accessible restroom</label></div>
+          <div class="check-item"><input type="checkbox" id="fSensory"><label for="fSensory">Low-sensory environment</label></div>
+          <div class="check-item"><input type="checkbox" id="fParking"><label for="fParking">Accessible parking</label></div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="pNotes">Notes (optional)</label>
+        <textarea id="pNotes" placeholder="e.g. staff will bring a ramp on request, best entrance is on the side street…"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="cancelModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save place</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Admin Login Modal -->
+<div class="modal-overlay" id="adminModalOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle" style="max-width:380px;">
+    <h2 id="adminModalTitle">Admin login</h2>
+    <p style="color:var(--slate); font-size:0.85rem; margin-top:-8px;">This just hides editing controls from regular visitors — it isn't real account security, since anyone with this file could view its source.</p>
+    <form id="adminForm">
+      <div class="field">
+        <label for="adminPass">Passcode</label>
+        <input type="password" id="adminPass" autocomplete="off">
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="cancelAdminModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Log in</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Plan My Visit Modal -->
+<div class="modal-overlay" id="planModalOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="planModalTitle">
+    <h2 id="planModalTitle">Plan my visit</h2>
+    <p class="plan-place-name" id="planPlaceName"></p>
+    <form id="planForm">
+      <div class="field">
+        <label for="planMobility">Mobility or access need</label>
+        <select id="planMobility">
+          <option value="none">No specific needs</option>
+          <option value="wheelchair">Wheelchair or mobility device</option>
+          <option value="lowvision">Low vision or blind</option>
+          <option value="deaf">Deaf or hard of hearing</option>
+          <option value="sensory">Sensory sensitivity</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="planTransport">How are you getting there?</label>
+        <select id="planTransport">
+          <option value="car">Own car</option>
+          <option value="rideshare">Taxi / Bolt / Uber</option>
+          <option value="public">Dala-dala / public transport</option>
+          <option value="walk">Walking</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="planTime">Best time for you</label>
+        <select id="planTime">
+          <option value="morning">Morning</option>
+          <option value="midday">Midday</option>
+          <option value="afternoon">Afternoon</option>
+          <option value="evening">Evening</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="cancelPlanModal">Close</button>
+        <button type="submit" class="btn btn-primary">Build my plan</button>
+      </div>
+    </form>
+    <div id="planOutput" class="plan-output" hidden></div>
+  </div>
+</div>
+
+<!-- Premium Unlock Modal -->
+<div class="modal-overlay" id="premiumModalOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="premiumModalTitle" style="max-width:420px;">
+    <h2 id="premiumModalTitle">Unlock Premium</h2>
+    <p style="color:var(--slate); font-size:0.9rem; margin-top:-8px;">Pay 2,000 TZS via Airtel Money to <strong>0694576003</strong>, then message <a href="mailto:katunijuniorfighter@gmail.com">katunijuniorfighter@gmail.com</a> to confirm — you'll get this month's code back.</p>
+    <form id="premiumForm">
+      <div class="field">
+        <label for="premiumCode">This month's premium code</label>
+        <input type="password" id="premiumCode" autocomplete="off">
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="cancelPremiumModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Unlock</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Full Trip Export Modal -->
+<div class="modal-overlay" id="exportModalOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
+    <h2 id="exportModalTitle">Your full trip plan</h2>
+    <div id="exportOutput" class="plan-output"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-secondary" id="closeExportModal">Close</button>
+      <button type="button" class="btn btn-primary" id="copyExportBtn">Copy plan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Floating Help Assistant -->
+<button class="help-fab" id="helpFabBtn" aria-label="Open help assistant">
+  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true"><path d="M9 9a3 3 0 116 0c0 2-3 2-3 5M12 17h.01" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+</button>
+
+<div class="help-panel" id="helpPanel" hidden>
+  <div class="help-panel-header">
+    <span>Access Atlas Help <span class="help-tag">built-in assistant, not live AI</span></span>
+    <button class="icon-btn" id="closeHelpPanel" aria-label="Close help">✕</button>
+  </div>
+  <div class="help-messages" id="helpMessages">
+    <div class="help-msg bot">Hi! Ask me things like "how do I pay", "how does the planner work", or "how do I contact the owner". If I can't answer, I'll point you to <a href="mailto:katunijuniorfighter@gmail.com">katunijuniorfighter@gmail.com</a>.</div>
+  </div>
+  <form id="helpForm" class="help-input-row">
+    <label class="visually-hidden" for="helpInput">Ask a question</label>
+    <input type="text" id="helpInput" placeholder="Ask a question…">
+    <button type="submit" class="btn btn-primary">Ask</button>
+  </form>
+</div>
+
+<script>
+(function() {
+  const ICONS = {
+    step: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 20h4v-4h4v-4h4v-4h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    elev: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="1.5" stroke="currentColor" stroke-width="2"/><path d="M10 9l2-2 2 2M10 15l2 2 2-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    wc: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="5" r="2" fill="currentColor"/><path d="M12 8v6M12 14l-4 6M12 14l4 6M8 11h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    sensory: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 13c0-5 3.5-9 8-9s8 4 8 9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M4 13v3a2 2 0 002 2h1v-6H6a2 2 0 00-2 2zM20 13v3a2 2 0 01-2 2h-1v-6h1a2 2 0 012 2z" fill="currentColor"/></svg>',
+    parking: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2" stroke="currentColor" stroke-width="2"/><path d="M10 16V8h3a2.5 2.5 0 010 5h-3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  };
+
+  const FEATURES = [
+    { key: 'step', label: 'Step-free entrance', cls: '' },
+    { key: 'elev', label: 'Elevator on site', cls: '' },
+    { key: 'wc', label: 'Accessible restroom', cls: 'amber' },
+    { key: 'sensory', label: 'Low-sensory environment', cls: 'green' },
+    { key: 'parking', label: 'Accessible parking', cls: '' }
+  ];
+
+  const STORE_KEY = 'accessAtlas.places';
+  const ROUTE_KEY = 'accessAtlas.route';
+
+  const seedPlaces = [
+    { id: 'p1', name: 'Riverside Museum', addr: 'Riverside Ave', cat: 'Museum & culture',
+      features: { step: true, elev: true, wc: true, sensory: false, parking: true },
+      notes: 'Quiet hour on weekday mornings before 10am.' },
+    { id: 'p2', name: 'Cedar Park Cafe', addr: 'Cedar Park entrance', cat: 'Restaurant & cafe',
+      features: { step: true, elev: false, wc: true, sensory: true, parking: false },
+      notes: 'Small step at the side entrance only — main door is level.' },
+    { id: 'p3', name: 'Central Transit Hub', addr: 'Central Station', cat: 'Transit station',
+      features: { step: true, elev: true, wc: true, sensory: false, parking: true },
+      notes: 'Elevator to all platforms; staff assistance available at info desk.' },
+    { id: 'p4', name: 'Lakeside Cinema', addr: 'Lakeside Mall, Unit 3', cat: 'Cinema & venue',
+      features: { step: true, elev: false, wc: true, sensory: true, parking: true },
+      notes: 'Sensory-friendly screenings on Sunday mornings.' },
+    { id: 'p5', name: 'Kariakoo Market', addr: 'Kariakoo, Ilala, Dar es Salaam', cat: 'Market',
+      features: { step: false, elev: false, wc: false, sensory: false, parking: false },
+      notes: 'Sprawling, very crowded market spread over several blocks — narrow stalls, uneven ground, and a lot of walking. Go with a companion, early morning is calmer. Not set up for wheelchair users; the main market building is also under long-term renovation.' },
+    { id: 'p6', name: 'Mlimani City Mall', addr: 'Sam Nujoma Rd, Ubungo, Dar es Salaam', cat: 'Shopping',
+      features: { step: true, elev: false, wc: false, sensory: false, parking: true },
+      notes: "Tanzania's first air-conditioned indoor mall — spacious, mostly single-level, with ample free on-site parking. Restroom accessibility isn't confirmed; worth a quick call ahead if that matters for your visit." },
+    { id: 'p7', name: 'Serengeti National Park', addr: 'Northern Tanzania', cat: 'Safari & wildlife',
+      features: { step: false, elev: false, wc: false, sensory: false, parking: false },
+      notes: 'Accessibility here depends entirely on which lodge and vehicle you book, not the park itself. Serengeti Serena Safari Lodge and a few others offer step-free pathways and accessible suites, but standard safari vehicles are not wheelchair accessible — book an adapted vehicle 6–12 months ahead.' },
+    { id: 'p8', name: 'Ngorongoro Crater', addr: 'Ngorongoro Conservation Area, Arusha Region', cat: 'Safari & wildlife',
+      features: { step: false, elev: false, wc: false, sensory: false, parking: false },
+      notes: 'Ngorongoro Crater Lodge on the rim offers ramps and wheelchair-accessible suites. The crater floor itself is only reached by 4x4, so plan around an adapted vehicle. Rim terrain is uneven in places.' },
+    { id: 'p9', name: 'Dar es Salaam Serena Hotel', addr: 'Kivukoni, city centre, Dar es Salaam', cat: 'Hotel',
+      features: { step: true, elev: true, wc: true, sensory: false, parking: true },
+      notes: 'Confirmed wheelchair-accessible rooms with grab bars and a raised toilet seat, plus an elevator serving all floors. Mention accessibility needs when booking so the right room is held.' },
+    { id: 'p10', name: 'Tiffany Diamond Hotel', addr: 'Indira Gandhi St / Morogoro Rd, Ilala — a short walk from Kariakoo', cat: 'Hotel',
+      features: { step: false, elev: true, wc: true, sensory: false, parking: false },
+      notes: 'Has a lift and rooms with roll-in showers. Step-free entrance and parking availability are not confirmed — worth a call before booking.' },
+    { id: 'p11', name: 'University of Dar es Salaam (Mlimani campus)', addr: 'Ubungo, ~13km west of the city centre', cat: 'University & school',
+      features: { step: false, elev: false, wc: false, sensory: false, parking: false },
+      notes: '"Mlimani" means "on the hill" — a huge 1,625-acre campus spread across a hilltop ridge, with faculties spaced far apart and sloped terrain in places. Getting between them usually means a dala-dala, bike, or lift, not just walking. Contact the Directorate of Student Services ahead of a visit to arrange support.' },
+    { id: 'p12', name: 'Stone Town', addr: 'Zanzibar City, Unguja Island', cat: 'Museum & culture',
+      features: { step: false, elev: false, wc: false, sensory: false, parking: false },
+      notes: 'A UNESCO World Heritage old town of narrow, winding lanes — mostly cobblestone and uneven, built long before accessibility standards existed. The House of Wonders museum inside Stone Town was renovated with a ramped entrance and an elevator to its exhibits, making it one of the more accessible single stops. Guided wheelchair-accessible tours of the area are available and recommended over navigating solo.' },
+    { id: 'p13', name: 'Julius Nyerere International Airport', addr: 'Kipawa, ~12km southwest of the city centre', cat: 'Transit station',
+      features: { step: true, elev: true, wc: true, sensory: false, parking: true },
+      notes: 'Terminal 3 is modern with ramps, elevators, and accessible toilets, and wheelchairs are available on request. Request special assistance from your airline at the time of booking rather than on arrival.' },
+    { id: 'p14', name: 'National Museum of Tanzania', addr: 'Shaban Robert St, city centre, Dar es Salaam', cat: 'Museum & culture',
+      features: { step: false, elev: false, wc: false, sensory: false, parking: false },
+      notes: 'An older colonial-era building in the city centre. Step-free access and restroom facilities are not confirmed — worth calling ahead, especially if arriving with a wheelchair.' },
+    { id: 'p15', name: 'Kilimanjaro National Park', addr: 'Near Moshi, Kilimanjaro Region', cat: 'Safari & wildlife',
+      features: { step: false, elev: false, wc: false, sensory: false, parking: false },
+      notes: "The summit trek itself isn't wheelchair accessible, but the park gate, lower rainforest trails, and lodges around Moshi can often be visited with advance arrangement. Ask tour operators specifically about accessible lower-altitude experiences rather than the full climb." },
+    { id: 'p16', name: 'Tarangire National Park', addr: 'Manyara Region, Northern Circuit', cat: 'Safari & wildlife',
+      features: { step: false, elev: false, wc: false, sensory: false, parking: false },
+      notes: 'Known for baobabs and elephant herds. Tarangire Safari Lodge offers wheelchair-accessible tented rooms and ramps, but standard safari vehicles still need to be swapped for an adapted one — arrange this with your operator in advance.' },
+    { id: 'p17', name: 'Lake Manyara National Park', addr: 'Arusha Region, Northern Circuit', cat: 'Safari & wildlife',
+      features: { step: false, elev: false, wc: false, sensory: false, parking: false },
+      notes: "Famous for tree-climbing lions and flamingos, with a shorter, gentler circuit than the bigger parks — a good option if you're short on time or energy. Confirm accessible-vehicle availability with your lodge or operator before the day of the drive." }
+  ];
+
+  let places = loadJSON(STORE_KEY, null);
+  if (places === null) {
+    places = seedPlaces.slice();
+  } else {
+    const existingIds = new Set(places.map(p => p.id));
+    seedPlaces.forEach(sp => { if (!existingIds.has(sp.id)) places.push(sp); });
+  }
+  let route = loadJSON(ROUTE_KEY, []);
+  let activeFilters = new Set();
+  let searchTerm = '';
+  let editingPlaceId = null;
+  let planningPlaceId = null;
+
+  // Change this to your own passcode. Note: this only hides admin controls
+  // from casual visitors — it is not real security, since anyone with this
+  // file can view the source and see this constant.
+  const ADMIN_PASSCODE = 'atlas2026';
+  let isAdmin = localStorage.getItem('accessAtlas.isAdmin') === 'true';
+
+  // Change this each billing month, and give it only to people who've paid.
+  const PREMIUM_PASSCODE = 'safari2000';
+  let isPremium = localStorage.getItem('accessAtlas.isPremium') === 'true';
+
+  function loadJSON(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (e) { return fallback; }
+  }
+  function persist() {
+    localStorage.setItem(STORE_KEY, JSON.stringify(places));
+    localStorage.setItem(ROUTE_KEY, JSON.stringify(route));
+  }
+
+  // ---- Filter chips ----
+  const chipRow = document.getElementById('chipRow');
+  FEATURES.forEach(f => {
+    const chip = document.createElement('button');
+    chip.className = 'chip';
+    chip.type = 'button';
+    chip.setAttribute('aria-pressed', 'false');
+    chip.innerHTML = ICONS[f.key] + '<span>' + f.label + '</span>';
+    chip.addEventListener('click', () => {
+      if (activeFilters.has(f.key)) { activeFilters.delete(f.key); chip.setAttribute('aria-pressed','false'); }
+      else { activeFilters.add(f.key); chip.setAttribute('aria-pressed','true'); }
+      renderPlaces();
+    });
+    chipRow.appendChild(chip);
+  });
+
+  document.getElementById('searchInput').addEventListener('input', (e) => {
+    searchTerm = e.target.value.trim().toLowerCase();
+    renderPlaces();
+  });
+
+  function badgeHTML(features) {
+    return FEATURES.filter(f => features[f.key]).map(f =>
+      `<span class="badge ${f.cls}" title="${f.label}" aria-label="${f.label}">${ICONS[f.key]}</span>`
+    ).join('');
+  }
+
+  function renderPlaces() {
+    const grid = document.getElementById('placeGrid');
+    grid.innerHTML = '';
+    const filtered = places.filter(p => {
+      const matchesSearch = !searchTerm || (p.name + ' ' + p.addr + ' ' + (p.notes||'')).toLowerCase().includes(searchTerm);
+      const matchesFilters = [...activeFilters].every(f => p.features[f]);
+      return matchesSearch && matchesFilters;
+    });
+
+    if (filtered.length === 0) {
+      grid.innerHTML = '<div class="empty-state">No places match yet. Try clearing a filter, or add a new place to the atlas.</div>';
+      return;
+    }
+
+    filtered.forEach(p => {
+      const inRoute = route.includes(p.id);
+      const card = document.createElement('article');
+      card.className = 'place-card';
+      card.innerHTML = `
+        <span class="cat-tag">${p.cat}</span>
+        <h3>${escapeHTML(p.name)}</h3>
+        ${p.addr ? `<p class="addr">${escapeHTML(p.addr)}</p>` : ''}
+        <div class="badge-row">${badgeHTML(p.features)}</div>
+        ${p.notes ? `<p class="notes">${escapeHTML(p.notes)}</p>` : ''}
+        <div class="card-footer">
+          <button class="btn-add" data-id="${p.id}" ${inRoute ? 'disabled' : ''}>${inRoute ? 'Added ✓' : '+ Add to route'}</button>
+          <button class="btn-plan" data-plan="${p.id}">Plan my visit</button>
+          ${isAdmin ? `
+          <button class="icon-btn" data-edit="${p.id}" aria-label="Edit ${escapeHTML(p.name)}">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4L16.5 3.5z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button class="icon-btn" data-remove="${p.id}" aria-label="Remove ${escapeHTML(p.name)} from atlas">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none"><path d="M4 7h16M9 7V5a2 2 0 012-2h2a2 2 0 012 2v2m-9 0l1 13a2 2 0 002 2h6a2 2 0 002-2l1-13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>` : ''}
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+
+    grid.querySelectorAll('.btn-add').forEach(btn => {
+      btn.addEventListener('click', () => addToRoute(btn.dataset.id));
+    });
+    grid.querySelectorAll('[data-plan]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const place = places.find(p => p.id === btn.dataset.plan);
+        if (place) openPlanModal(place);
+      });
+    });
+    grid.querySelectorAll('[data-edit]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const place = places.find(p => p.id === btn.dataset.edit);
+        if (place) openModal(place);
+      });
+    });
+    grid.querySelectorAll('[data-remove]').forEach(btn => {
+      btn.addEventListener('click', () => removePlace(btn.dataset.remove));
+    });
+  }
+
+  function escapeHTML(str) {
+    const div = document.createElement('div');
+    div.textContent = str || '';
+    return div.innerHTML;
+  }
+
+  function addToRoute(id) {
+    if (!route.includes(id)) route.push(id);
+    persist();
+    renderPlaces();
+    renderRoute();
+  }
+
+  function removeFromRoute(id) {
+    route = route.filter(r => r !== id);
+    persist();
+    renderPlaces();
+    renderRoute();
+  }
+
+  function moveStop(id, dir) {
+    const idx = route.indexOf(id);
+    const swapWith = idx + dir;
+    if (swapWith < 0 || swapWith >= route.length) return;
+    [route[idx], route[swapWith]] = [route[swapWith], route[idx]];
+    persist();
+    renderRoute();
+  }
+
+  function removePlace(id) {
+    places = places.filter(p => p.id !== id);
+    route = route.filter(r => r !== id);
+    persist();
+    renderPlaces();
+    renderRoute();
+  }
+
+  function renderRoute() {
+    const list = document.getElementById('routeList');
+    const sub = document.getElementById('routeSub');
+    const clearBtn = document.getElementById('clearRoute');
+    const exportBtn = document.getElementById('exportRouteBtn');
+    const connectBtn = document.getElementById('connectMeBtn');
+    const summary = document.getElementById('routeSummary');
+    list.innerHTML = '';
+
+    if (route.length === 0) {
+      list.innerHTML = '<li class="route-empty">Karibu — your safari is empty. Add places from the list to begin.</li>';
+      sub.innerHTML = '<em>Safari</em> is Swahili for journey — build yours stop by stop.';
+      clearBtn.style.display = 'none';
+      exportBtn.style.display = 'none';
+      connectBtn.style.display = 'none';
+      summary.innerHTML = '';
+      return;
+    }
+
+    sub.textContent = route.length + (route.length === 1 ? ' stop in your safari' : ' stops in your safari');
+    clearBtn.style.display = 'block';
+    exportBtn.style.display = isPremium ? 'block' : 'none';
+    connectBtn.style.display = isPremium ? 'block' : 'none';
+
+    // aggregate feature summary for the whole route
+    const combined = { step: true, elev: true, wc: true, sensory: true, parking: true };
+    route.forEach(id => {
+      const place = places.find(p => p.id === id);
+      if (!place) return;
+      FEATURES.forEach(f => { if (!place.features[f.key]) combined[f.key] = false; });
+    });
+    summary.innerHTML = FEATURES.filter(f => combined[f.key]).map(f =>
+      `<span class="badge ${f.cls}" title="Every stop has: ${f.label}">${ICONS[f.key]}</span>`
+    ).join('') || '';
+
+    route.forEach((id, i) => {
+      const place = places.find(p => p.id === id);
+      if (!place) return;
+      const li = document.createElement('li');
+      li.className = 'route-stop';
+      li.innerHTML = `
+        <span class="num">${i + 1}</span>
+        <span class="name">${escapeHTML(place.name)}</span>
+        <span class="stop-actions">
+          <button data-up="${id}" aria-label="Move ${escapeHTML(place.name)} earlier" ${i === 0 ? 'disabled' : ''}>↑</button>
+          <button data-down="${id}" aria-label="Move ${escapeHTML(place.name)} later" ${i === route.length - 1 ? 'disabled' : ''}>↓</button>
+          <button data-out="${id}" aria-label="Remove ${escapeHTML(place.name)} from route">✕</button>
+        </span>
+      `;
+      list.appendChild(li);
+    });
+
+    list.querySelectorAll('[data-up]').forEach(b => b.addEventListener('click', () => moveStop(b.dataset.up, -1)));
+    list.querySelectorAll('[data-down]').forEach(b => b.addEventListener('click', () => moveStop(b.dataset.down, 1)));
+    list.querySelectorAll('[data-out]').forEach(b => b.addEventListener('click', () => removeFromRoute(b.dataset.out)));
+  }
+
+  document.getElementById('clearRoute').addEventListener('click', () => {
+    route = [];
+    persist();
+    renderPlaces();
+    renderRoute();
+  });
+
+  // ---- Add place modal ----
+  const overlay = document.getElementById('modalOverlay');
+  const openBtn = document.getElementById('openAddModal');
+  const cancelBtn = document.getElementById('cancelModal');
+  const form = document.getElementById('placeForm');
+
+  function openModal(place) {
+    editingPlaceId = place ? place.id : null;
+    document.getElementById('modalTitle').textContent = place ? 'Edit place' : 'Add a place';
+    if (place) {
+      document.getElementById('pName').value = place.name;
+      document.getElementById('pAddr').value = place.addr || '';
+      document.getElementById('pCat').value = place.cat;
+      document.getElementById('fStep').checked = place.features.step;
+      document.getElementById('fElev').checked = place.features.elev;
+      document.getElementById('fWC').checked = place.features.wc;
+      document.getElementById('fSensory').checked = place.features.sensory;
+      document.getElementById('fParking').checked = place.features.parking;
+      document.getElementById('pNotes').value = place.notes || '';
+    }
+    overlay.hidden = false;
+    document.getElementById('pName').focus();
+  }
+  function closeModal() {
+    overlay.hidden = true;
+    form.reset();
+    editingPlaceId = null;
+    document.getElementById('modalTitle').textContent = 'Add a place';
+  }
+
+  openBtn.addEventListener('click', () => openModal());
+  cancelBtn.addEventListener('click', closeModal);
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) closeModal(); });
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const data = {
+      name: document.getElementById('pName').value.trim(),
+      addr: document.getElementById('pAddr').value.trim(),
+      cat: document.getElementById('pCat').value,
+      features: {
+        step: document.getElementById('fStep').checked,
+        elev: document.getElementById('fElev').checked,
+        wc: document.getElementById('fWC').checked,
+        sensory: document.getElementById('fSensory').checked,
+        parking: document.getElementById('fParking').checked
+      },
+      notes: document.getElementById('pNotes').value.trim()
+    };
+    if (!data.name) return;
+
+    if (editingPlaceId) {
+      const idx = places.findIndex(p => p.id === editingPlaceId);
+      if (idx !== -1) places[idx] = Object.assign({ id: editingPlaceId }, data);
+    } else {
+      places.unshift(Object.assign({ id: 'p' + Date.now() }, data));
+    }
+    persist();
+    closeModal();
+    renderPlaces();
+  });
+
+  // ---- Admin login ----
+  const adminOverlay = document.getElementById('adminModalOverlay');
+  const adminToggleBtn = document.getElementById('adminToggleBtn');
+  const cancelAdminBtn = document.getElementById('cancelAdminModal');
+  const adminForm = document.getElementById('adminForm');
+  const addPlaceBtnEl = document.getElementById('openAddModal');
+
+  function closeAdminModal() {
+    adminOverlay.hidden = true;
+    adminForm.reset();
+  }
+
+  function updateAdminUI() {
+    adminToggleBtn.textContent = isAdmin ? 'Log out (Ktnjr_208)' : 'Admin login';
+    addPlaceBtnEl.style.display = isAdmin ? 'inline-flex' : 'none';
+    renderPlaces();
+  }
+
+  adminToggleBtn.addEventListener('click', () => {
+    if (isAdmin) {
+      isAdmin = false;
+      localStorage.setItem('accessAtlas.isAdmin', 'false');
+      updateAdminUI();
+    } else {
+      adminOverlay.hidden = false;
+      document.getElementById('adminPass').focus();
+    }
+  });
+  cancelAdminBtn.addEventListener('click', closeAdminModal);
+  adminOverlay.addEventListener('click', (e) => { if (e.target === adminOverlay) closeAdminModal(); });
+
+  adminForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const entered = document.getElementById('adminPass').value;
+    if (entered === ADMIN_PASSCODE) {
+      isAdmin = true;
+      localStorage.setItem('accessAtlas.isAdmin', 'true');
+      closeAdminModal();
+      updateAdminUI();
+    } else {
+      alert('Incorrect passcode.');
+    }
+  });
+
+  // ---- Premium ----
+  const premiumOverlay = document.getElementById('premiumModalOverlay');
+  const premiumToggleBtn = document.getElementById('premiumToggleBtn');
+  const cancelPremiumBtn = document.getElementById('cancelPremiumModal');
+  const premiumForm = document.getElementById('premiumForm');
+  const premiumStatusEl = document.getElementById('premiumStatus');
+
+  function closePremiumModal() {
+    premiumOverlay.hidden = true;
+    premiumForm.reset();
+  }
+
+  function updatePremiumUI() {
+    if (isPremium) {
+      premiumToggleBtn.textContent = 'Log out of Premium';
+      premiumStatusEl.hidden = false;
+    } else {
+      premiumToggleBtn.textContent = "I've paid — enter code";
+      premiumStatusEl.hidden = true;
+    }
+    renderRoute();
+  }
+
+  premiumToggleBtn.addEventListener('click', () => {
+    if (isPremium) {
+      isPremium = false;
+      localStorage.setItem('accessAtlas.isPremium', 'false');
+      updatePremiumUI();
+    } else {
+      premiumOverlay.hidden = false;
+      document.getElementById('premiumCode').focus();
+    }
+  });
+  cancelPremiumBtn.addEventListener('click', closePremiumModal);
+  premiumOverlay.addEventListener('click', (e) => { if (e.target === premiumOverlay) closePremiumModal(); });
+
+  premiumForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const entered = document.getElementById('premiumCode').value;
+    if (entered === PREMIUM_PASSCODE) {
+      isPremium = true;
+      localStorage.setItem('accessAtlas.isPremium', 'true');
+      closePremiumModal();
+      updatePremiumUI();
+    } else {
+      alert("That code didn't match. If you've paid and are stuck, email katunijuniorfighter@gmail.com.");
+    }
+  });
+
+  // ---- Full trip export (Premium) ----
+  const exportOverlay = document.getElementById('exportModalOverlay');
+  const exportRouteBtn = document.getElementById('exportRouteBtn');
+  const closeExportBtn = document.getElementById('closeExportModal');
+  const copyExportBtn = document.getElementById('copyExportBtn');
+
+  function buildFullTripText() {
+    const lines = ['MY ACCESS ATLAS TRIP', ''];
+    route.forEach((id, i) => {
+      const place = places.find(p => p.id === id);
+      if (!place) return;
+      const feats = FEATURES.filter(f => place.features[f.key]).map(f => f.label).join(', ') || 'No features confirmed yet';
+      lines.push((i + 1) + '. ' + place.name + ' (' + place.cat + ')');
+      if (place.addr) lines.push('   ' + place.addr);
+      lines.push('   Confirmed: ' + feats);
+      if (place.notes) lines.push('   Notes: ' + place.notes);
+      lines.push('');
+    });
+    lines.push('Safari njema — safe travels.');
+    return lines.join('\n');
+  }
+
+  exportRouteBtn.addEventListener('click', () => {
+    document.getElementById('exportOutput').textContent = buildFullTripText();
+    exportOverlay.hidden = false;
+  });
+  closeExportBtn.addEventListener('click', () => { exportOverlay.hidden = true; });
+  exportOverlay.addEventListener('click', (e) => { if (e.target === exportOverlay) exportOverlay.hidden = true; });
+  copyExportBtn.addEventListener('click', () => {
+    const text = document.getElementById('exportOutput').textContent;
+    navigator.clipboard.writeText(text).then(() => {
+      copyExportBtn.textContent = 'Copied ✓';
+      setTimeout(() => { copyExportBtn.textContent = 'Copy plan'; }, 2000);
+    }).catch(() => { alert('Could not copy automatically — select and copy the text manually.'); });
+  });
+
+  // ---- Request an operator connection (Premium) ----
+  document.getElementById('connectMeBtn').addEventListener('click', () => {
+    const subject = 'Access Atlas — connect me with an operator';
+    const body = "Hi Ktnjr_208,\n\nI'd like help connecting with a tour operator or hotel for this route:\n\n" + buildFullTripText() +
+      '\n\nMy access needs: (please fill in)\n';
+    window.location.href = 'mailto:katunijuniorfighter@gmail.com?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+  });
+
+  // ---- Help assistant (built-in FAQ matcher, not a live AI) ----
+  const helpFabBtn = document.getElementById('helpFabBtn');
+  const helpPanel = document.getElementById('helpPanel');
+  const closeHelpPanel = document.getElementById('closeHelpPanel');
+  const helpForm = document.getElementById('helpForm');
+  const helpMessages = document.getElementById('helpMessages');
+
+  const HELP_FAQ = [
+    { keywords: ['pay', 'payment', 'airtel', 'premium', 'subscribe', 'subscription', 'price', 'cost'],
+      answer: 'Premium is 2,000 TZS/month. Pay via Airtel Money to 0694576003, then email katunijuniorfighter@gmail.com to confirm — you\'ll get this month\'s unlock code.' },
+    { keywords: ['route', 'safari', 'itinerary', 'plan my visit', 'planner'],
+      answer: '"Safari yako" is your route panel — tap "+ Add to route" on any place to build your trip, then reorder stops with the up/down arrows.' },
+    { keywords: ['contact', 'email', 'reach', 'owner', 'help', 'support', 'problem', 'issue', 'broken', 'bug'],
+      answer: 'For anything I can\'t help with, email katunijuniorfighter@gmail.com directly and Ktnjr_208 will get back to you.' },
+    { keywords: ['data', 'privacy', 'store', 'saved', 'safe'],
+      answer: "Your places and route are stored only on this device (in your browser's local storage) — nothing is sent anywhere." },
+    { keywords: ['add place', 'admin', 'edit place', 'delete place'],
+      answer: 'Adding, editing, or removing places is limited to the site admin. If you\'ve spotted a place that should be added or corrected, email katunijuniorfighter@gmail.com.' },
+    { keywords: ['accurate', 'accessibility', 'correct', 'confirm', 'verify'],
+      answer: 'Accessibility notes are based on real research, but always confirm details directly with the venue before you go — accessibility can change.' },
+    { keywords: ['hello', 'hi', 'hey', 'habari', 'mambo'],
+      answer: 'Habari! Ask me about payments, routes, or accessibility info, or email katunijuniorfighter@gmail.com for anything else.' }
+  ];
+
+  function matchHelpAnswer(question) {
+    const q = question.toLowerCase();
+    for (const entry of HELP_FAQ) {
+      if (entry.keywords.some(k => q.includes(k))) return entry.answer;
+    }
+    return "I don't have an answer for that yet — email katunijuniorfighter@gmail.com and Ktnjr_208 will help directly.";
+  }
+
+  function addHelpMessage(text, who) {
+    const div = document.createElement('div');
+    div.className = 'help-msg ' + who;
+    div.innerHTML = escapeHTML(text).replace(
+      /(katunijuniorfighter@gmail\.com)/g,
+      '<a href="mailto:$1">$1</a>'
+    );
+    helpMessages.appendChild(div);
+    helpMessages.scrollTop = helpMessages.scrollHeight;
+  }
+
+  helpFabBtn.addEventListener('click', () => {
+    helpPanel.hidden = !helpPanel.hidden;
+    if (!helpPanel.hidden) document.getElementById('helpInput').focus();
+  });
+  closeHelpPanel.addEventListener('click', () => { helpPanel.hidden = true; });
+
+  helpForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const input = document.getElementById('helpInput');
+    const question = input.value.trim();
+    if (!question) return;
+    addHelpMessage(question, 'user');
+    addHelpMessage(matchHelpAnswer(question), 'bot');
+    input.value = '';
+  });
+
+  // ---- Plan my visit ----
+  const planOverlay = document.getElementById('planModalOverlay');
+  const planForm = document.getElementById('planForm');
+  const cancelPlanBtn = document.getElementById('cancelPlanModal');
+
+  function openPlanModal(place) {
+    planningPlaceId = place.id;
+    document.getElementById('planPlaceName').textContent = place.name;
+    const out = document.getElementById('planOutput');
+    out.hidden = true;
+    out.innerHTML = '';
+    planForm.reset();
+    planOverlay.hidden = false;
+  }
+  function closePlanModal() {
+    planOverlay.hidden = true;
+    planningPlaceId = null;
+  }
+  cancelPlanBtn.addEventListener('click', closePlanModal);
+  planOverlay.addEventListener('click', (e) => { if (e.target === planOverlay) closePlanModal(); });
+
+  function buildPlan(place, mobility, transport, time) {
+    const lines = [];
+
+    if (mobility === 'wheelchair') {
+      lines.push(place.features.step
+        ? 'Step-free entry is confirmed here.'
+        : "Step-free entry isn't confirmed — call ahead, or bring someone who can help with any steps.");
+      if (place.features.elev) lines.push('An elevator is available on site.');
+      lines.push(place.features.wc
+        ? 'An accessible restroom is available.'
+        : "An accessible restroom isn't confirmed — plan your visit length with that in mind.");
+    } else if (mobility === 'lowvision') {
+      lines.push('Bring a companion or cane for unfamiliar terrain, and consider a quieter time of day for easier navigation.');
+    } else if (mobility === 'deaf') {
+      lines.push('Written communication works well here — phone notes or a translation app cover most situations, in Swahili or English.');
+    } else if (mobility === 'sensory') {
+      lines.push(place.features.sensory
+        ? 'This place is noted as a low-sensory environment.'
+        : "This isn't flagged as a low-sensory spot — an early or off-peak visit should still feel calmer.");
+    } else {
+      lines.push("No specific access need selected — here's a general plan for your visit.");
+    }
+
+    if (transport === 'car') {
+      lines.push(place.features.parking
+        ? 'On-site parking is available.'
+        : "Parking isn't confirmed on-site — worth checking before you drive over.");
+    } else if (transport === 'rideshare') {
+      lines.push('Bolt and Uber both operate in this area — set a specific drop-off point at the main entrance when booking.');
+    } else if (transport === 'public') {
+      lines.push("Dala-dalas reach most of the city but aren't built for wheelchairs or heavy luggage — a boda or bajaj for the last stretch often works better.");
+    } else {
+      lines.push('Plan the walking distance in advance, especially if the terrain is uneven — see the local notes below.');
+    }
+
+    const timeAdvice = {
+      morning: 'Morning is usually calmer and cooler here — a good choice.',
+      midday: 'Midday can mean heat and crowds — pace yourself and take shade breaks.',
+      afternoon: 'Afternoon works, but leave buffer time before closing hours.',
+      evening: 'Evening can work if the place stays open — confirm closing times first.'
+    };
+    lines.push(timeAdvice[time]);
+
+    const noteBlock = place.notes
+      ? `<p><strong>Local notes:</strong> ${escapeHTML(place.notes)}</p>`
+      : '';
+
+    return '<h4>Your plan for ' + escapeHTML(place.name) + '</h4>' +
+      '<ul>' + lines.map(l => '<li>' + escapeHTML(l) + '</li>').join('') + '</ul>' +
+      noteBlock +
+      '<p><em>Safari njema</em> — safe travels.</p>';
+  }
+
+  planForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const place = places.find(p => p.id === planningPlaceId);
+    if (!place) return;
+    const mobility = document.getElementById('planMobility').value;
+    const transport = document.getElementById('planTransport').value;
+    const time = document.getElementById('planTime').value;
+    const out = document.getElementById('planOutput');
+    out.innerHTML = buildPlan(place, mobility, transport, time);
+    out.hidden = false;
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (!overlay.hidden) closeModal();
+    if (!adminOverlay.hidden) closeAdminModal();
+    if (!planOverlay.hidden) closePlanModal();
+    if (!premiumOverlay.hidden) closePremiumModal();
+    if (!exportOverlay.hidden) exportOverlay.hidden = true;
+    if (!helpPanel.hidden) helpPanel.hidden = true;
+  });
+
+  persist();
+  updateAdminUI();
+  updatePremiumUI();
+  renderRoute();
+})();
+</script>
+</body>
+</html>
